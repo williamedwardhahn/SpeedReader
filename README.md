@@ -10,7 +10,7 @@ No accounts, no tracking, works offline.
 ## What it does
 
 - **One-word view (RSVP):** fullscreen, one word at a time, the focus letter of every word on the same spot. Smart pauses at punctuation, an easy start, and "what did I just read?" context when you pause.
-- **Read-Along:** the whole text in large type with the current word highlighted. Tap to move, or have it read aloud. Made for children and new readers.
+- **Read-Along:** the whole text in large type with the current word highlighted. Tap to move, or have it read aloud at a gentle, steady pace. Read-aloud uses your device's own speech voices; if none is installed, the app says so. Made for children and new readers.
 - **Library:** 16 free texts on four shelves (beginning readers, young readers, adults, scripture) in English, Spanish, French, Swahili and isiZulu. Paste or open your own text too.
 - **Skins:** Cinema, Classic, Paper, Night, Instrument, Ocean, Sunny, High contrast. Font, word size and focus-letter style are adjustable.
 - **Remembers** your speed, skin and your place in each text, only in your browser.

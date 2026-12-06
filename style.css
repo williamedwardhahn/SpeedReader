@@ -322,6 +322,13 @@ footer.about a { color: inherit; }
   border-bottom: 1px solid var(--border);
 }
 #along .bar .title { font-weight: 700; margin-right: auto; }
+#along .along-msg {
+  margin: 0.8rem auto 0;
+  max-width: 46rem;
+  padding: 0.6rem 1rem;
+  border-left: 4px solid var(--accent);
+  background: var(--panel);
+}
 #alongText {
   flex: 1;
   max-width: 46rem;

@@ -35,6 +35,9 @@ Done: Phase 0; from Phase 1 the reader, Read-Along with read-aloud, a 16-text li
 credits, 8 skins, PWA, engine tests, browser smoke test, README, MIT license, rewritten research page.
 Earlier versions archived as `archive/*` tags.
 
+v1.0.1 (2026-12-06): read-aloud explains when no speech voice is installed, and reads at a fixed gentle
+pace instead of following the one-word speed.
+
 Next: re-source It Works from a 1926 scan, GitHub Actions CI, WebKit (Safari) testing, Hindi and more
 languages, Phase 2.
 

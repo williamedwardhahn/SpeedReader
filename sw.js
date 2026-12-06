@@ -1,5 +1,5 @@
 /* Offline cache. Bump VERSION on every release so phones pick up the new files. */
-const VERSION = 'sr-v1.0.0';
+const VERSION = 'sr-v1.0.1';
 const SHELL = ['./', 'index.html', 'style.css', 'skins.css', 'engine.js', 'app.js',
   'texts/library.js', 'manifest.webmanifest', 'icon.svg'];
 

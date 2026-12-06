@@ -666,7 +666,7 @@
     const u = new SpeechSynthesisUtterance(text);
     u.lang = doc.lang || '';
     const v = voiceFor(doc.lang); if (v) u.voice = v;
-    u.rate = Math.max(0.5, Math.min(1.5, settings.wpm / 200));
+    u.rate = 0.9; // gentle, steady pace for new readers
     alongGo(i);
     u.onboundary = e => {
       if (e.name && e.name !== 'word') return;
@@ -677,7 +677,10 @@
       if (onWord) onWord.scrollIntoView({ block: 'nearest' });
     };
     u.onend = () => { if (speaking) speakFrom(b + 1); };
-    u.onerror = () => stopSpeech();
+    u.onerror = e => {
+      if (e.error !== 'interrupted' && e.error !== 'canceled') sayNoVoice();
+      stopSpeech();
+    };
     synth.speak(u);
   }
 
@@ -689,8 +692,27 @@
     $('aSpeak').innerHTML = '&#128264; Read aloud';
   }
 
-  $('aSpeak').onclick = () => {
+  // Voices load asynchronously; wait briefly for them before deciding there are none.
+  function voicesReady() {
+    if (synth.getVoices().length) return Promise.resolve(true);
+    return new Promise(res => {
+      const done = () => res(synth.getVoices().length > 0);
+      synth.addEventListener('voiceschanged', done, { once: true });
+      setTimeout(done, 1200);
+    });
+  }
+
+  function sayNoVoice() {
+    const m = $('aMsg');
+    m.textContent = 'No speech voice is installed in this browser. Try another browser, or add a voice in your system settings.';
+    m.hidden = false;
+    clearTimeout(sayNoVoice.t);
+    sayNoVoice.t = setTimeout(() => { m.hidden = true; }, 7000);
+  }
+
+  $('aSpeak').onclick = async () => {
     if (speaking) { stopSpeech(); return; }
+    if (!(await voicesReady())) { sayNoVoice(); return; }
     speaking = true;
     $('aSpeak').setAttribute('aria-pressed', 'true');
     $('aSpeak').innerHTML = '&#9632; Stop';
