@@ -1,4 +1,4 @@
-/* SpeedReader app: library, settings and skins, RSVP reader, Read-Along. */
+/* SpeedReader app: library, settings and skins, RSVP reader. */
 (function () {
   'use strict';
 
@@ -8,16 +8,10 @@
 
   /* ───────── Skins (CSS lives in skins.css) ───────── */
   const SKINS = [
-    { id: 'cinema', name: 'Cinema' },
-    { id: 'classic', name: 'Classic' },
+    { id: 'oxford', name: 'Oxford' },
     { id: 'paper', name: 'Paper' },
     { id: 'night', name: 'Night' },
-    { id: 'instrument', name: 'Instrument' },
-    { id: 'ocean', name: 'Ocean' },
-    { id: 'sunny', name: 'Sunny' },
-    { id: 'contrast', name: 'High contrast' },
   ];
-
   const SHELVES = [
     { id: 'all', name: 'All' },
     { id: 'early', name: 'Beginning readers' },
@@ -33,16 +27,23 @@
   };
 
   const DEFAULTS = {
-    skin: 'cinema', font: 'skin', wpm: 300, size: 1, focus: 'color',
-    smart: true, ramp: true, countdown: false, breaks: true, shelf: 'all',
+    skin: 'oxford', font: 'skin', wpm: 300, size: 1, focus: 'color',
+    smart: true, ramp: true, countdown: false, breaks: true, shelf: 'all', contrast: false, seenHint: false,
   };
   const settings = Object.assign({}, DEFAULTS, store.get('sr.settings', {}));
+  if (settings.skin === 'contrast') { settings.skin = DEFAULTS.skin; settings.contrast = true; }
+  if (!SKINS.some(k => k.id === settings.skin)) settings.skin = DEFAULTS.skin; // e.g. a retired skin
   const reducedMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Phones and tablets: stay full screen for the whole visit, not only while reading.
+  const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  const standalone = (window.matchMedia && matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) || navigator.standalone === true;
   let saveTimer = null;
   function saveSettings() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => store.set('sr.settings', settings), 250);
   }
+  // Don't lose a change made just before the page closes or reloads.
+  addEventListener('pagehide', () => { clearTimeout(saveTimer); store.set('sr.settings', settings); });
 
   const positions = store.get('sr.pos', {});
   function savePos() {
@@ -96,126 +97,258 @@
     });
   }
 
+  function resumePct(b) {
+    const p = positions['lib:' + b.id];
+    return p >= 10 && b.words && p < b.words - 1 ? Math.max(1, Math.round((p / b.words) * 100)) : 0;
+  }
+
+  // The library is a quiet list: each row is one button. Licences live in one Credits section.
   function renderBooks() {
     const box = $('books');
     box.textContent = '';
     LIBRARY.filter(b => settings.shelf === 'all' || b.shelf === settings.shelf).forEach(b => {
-      const card = document.createElement('article');
-      card.className = 'book';
-      card.lang = b.lang || 'en';
-      if (b.dir) card.dir = b.dir;
-      const h = document.createElement('h3'); h.textContent = b.title;
-      const by = document.createElement('div'); by.className = 'by';
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'book';
+      row.setAttribute('aria-label', 'Read ' + b.title + ' one word at a time');
+      row.onclick = () => openLibrary(b);
+      const h = document.createElement('span'); h.className = 'b-title'; h.textContent = b.title;
+      h.lang = b.lang || 'en'; if (b.dir) h.dir = b.dir;
+      const by = document.createElement('span'); by.className = 'by';
       by.textContent = [b.author, b.year].filter(Boolean).join(', ');
-      const facts = document.createElement('div'); facts.className = 'facts'; facts.lang = 'en'; facts.dir = 'ltr';
-      facts.textContent = `${langName(b.lang || 'en')} · ${(b.words || 0).toLocaleString()} words · about ${minutes(b.words || 0)} min`;
-      card.append(h, by, facts);
-
-      const key = 'lib:' + b.id;
-      if (positions[key] >= 10 && b.words && positions[key] < b.words - 1) {
-        const r = document.createElement('div'); r.className = 'resume'; r.lang = 'en'; r.dir = 'ltr';
-        r.textContent = `Resume at ${Math.max(1, Math.round((positions[key] / b.words) * 100))}%`;
-        card.appendChild(r);
+      const facts = document.createElement('span'); facts.className = 'facts';
+      facts.textContent = `${langName(b.lang || 'en')} · ${minutes(b.words || 0)} min`;
+      const pct = resumePct(b);
+      if (pct) {
+        const r = document.createElement('span'); r.className = 'resume';
+        r.textContent = ` · ${pct}% read`;
+        facts.appendChild(r);
       }
-
-      const act = document.createElement('div'); act.className = 'actions'; act.dir = 'ltr';
-      const early = b.shelf === 'early';
-      const read = document.createElement('button');
-      read.className = 'btn small' + (early ? '' : ' primary');
-      read.textContent = 'Read';
-      read.setAttribute('aria-label', 'Read ' + b.title + ' one word at a time');
-      read.onclick = () => openLibrary(b, 'rsvp');
-      const along = document.createElement('button');
-      along.className = 'btn small' + (early ? ' primary' : '');
-      along.textContent = 'Read-Along';
-      along.setAttribute('aria-label', 'Read-Along: ' + b.title);
-      along.onclick = () => openLibrary(b, 'along');
-      if (early) act.append(along, read); else act.append(read, along);
-      card.appendChild(act);
-
-      const lic = document.createElement('div'); lic.className = 'license'; lic.lang = 'en'; lic.dir = 'ltr';
-      lic.append(b.license || '');
-      if (b.source) {
-        lic.append(' · ');
-        const a = document.createElement('a'); a.href = b.source; a.textContent = 'source'; a.rel = 'noopener'; a.target = '_blank';
-        lic.append(a);
-      }
-      card.appendChild(lic);
+      row.append(h, by, facts);
       if (b.warning) {
-        const w = document.createElement('div'); w.className = 'warning'; w.lang = 'en'; w.dir = 'ltr';
+        const w = document.createElement('span'); w.className = 'warning';
         w.textContent = 'Note: ' + b.warning;
-        card.insertBefore(w, act);
+        row.appendChild(w);
       }
-      if (b.note) {
-        const d = document.createElement('details'); d.className = 'credits'; d.lang = 'en'; d.dir = 'ltr';
-        const sm = document.createElement('summary'); sm.textContent = 'Credits';
-        const p = document.createElement('p'); p.textContent = b.note;
-        d.append(sm, p);
-        card.appendChild(d);
-      }
-      box.appendChild(card);
+      box.appendChild(row);
     });
   }
 
-  function openLibrary(b, mode) {
+  function renderCredits() {
+    const box = $('credits');
+    box.textContent = '';
+    LIBRARY.forEach(b => {
+      const p = document.createElement('p');
+      const t = document.createElement('strong'); t.textContent = b.title; t.lang = b.lang || 'en';
+      p.append(t, ` · ${[b.author, b.year].filter(Boolean).join(', ')} · ${b.license || ''}`);
+      if (b.source) {
+        p.append(' · ');
+        const a = document.createElement('a'); a.href = b.source; a.textContent = 'source'; a.rel = 'noopener'; a.target = '_blank';
+        p.append(a);
+      }
+      if (b.note) { const n = document.createElement('span'); n.className = 'cnote'; n.textContent = b.note; p.append(n); }
+      box.appendChild(p);
+    });
+  }
+
+  function openLibrary(b) {
+    enterFullscreen(); // now, while the tap still counts as a user gesture
+    settings.last = b.id; saveSettings();
     loadText(b.id).then(text => {
-      openDoc({ key: 'lib:' + b.id, title: b.title, lang: b.lang || 'en', dir: b.dir || 'ltr', text }, mode);
+      openDoc({ key: 'lib:' + b.id, title: b.title, lang: b.lang || 'en', dir: b.dir || 'ltr', text });
     }).catch(() => {
       const n = $('libraryNote'); n.hidden = false; n.textContent = 'Sorry, that text could not be loaded.';
     });
   }
 
-  /* ───────── Your own text ───────── */
+  /* ───────── Hero: start reading, speed, and a live demo ───────── */
+  function heroBook() {
+    return LIBRARY.find(b => b.id === settings.last) || LIBRARY.find(b => b.id === 'it-works') || LIBRARY[0];
+  }
+  function renderHero() {
+    const b = heroBook();
+    const pct = resumePct(b);
+    $('heroStart').textContent = pct ? 'Continue reading' : 'Start reading';
+    $('heroNext').textContent = pct
+      ? `${b.title} · ${pct}% read`
+      : `${b.title} · ${b.author ? b.author + ' · ' : ''}${minutes(b.words || 0)} min`;
+    $('spdOut').textContent = settings.wpm;
+  }
+  $('heroStart').onclick = () => openLibrary(heroBook());
+  $('spdDown').onclick = () => setWPM(settings.wpm - 20);
+  $('spdUp').onclick = () => setWPM(settings.wpm + 20);
+  const sheet = $('settings');
+  $('openSettings').onclick = () => { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
+  $('closeSettings').onclick = () => { if (sheet.close) sheet.close(); else sheet.removeAttribute('open'); };
+  sheet.addEventListener('click', e => { if (e.target === sheet) $('closeSettings').onclick(); }); // tap outside closes
+  $('toOwn').onclick = () => {
+    $('pane-own').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(() => ta.focus({ preventScroll: true }), reducedMotion ? 0 : 450);
+  };
+
+  // The hero shows the product working: a short line, one word at a time.
+  function startDemo() {
+    const el = $('demoWord');
+    const [a, b, c] = el.children;
+    const toks = E.tokenize('Read one word at a time. Your eyes stay still, and the words come to you.');
+    let i = 0;
+    const put = k => { const [x, y, z] = E.splitAtOrp(toks[k].w); a.textContent = x; b.textContent = y; c.textContent = z; };
+    put(0);
+    if (reducedMotion) return;
+    (function next() {
+      if ($('home').hidden || document.hidden) { setTimeout(next, 600); return; }
+      put(i);
+      const ms = E.duration(toks[i], 240);
+      i = (i + 1) % toks.length;
+      setTimeout(next, i === 0 ? ms + 1600 : ms);
+    })();
+  }
+
+  /* ───────── Your own text or PDF ───────── */
   const ta = $('textArea');
   ta.value = store.get('sr.own', '');
+  let ownTitle = store.get('sr.ownTitle', '') || '';
   function ownMeta() {
     const n = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
-    $('ownMeta').textContent = n ? `${n.toLocaleString()} words · about ${minutes(n)} min at ${settings.wpm} WPM` : '';
+    $('ownMeta').textContent = n ? `${ownTitle ? ownTitle + ' · ' : ''}${n.toLocaleString()} words · about ${minutes(n)} min` : '';
+  }
+  function setOwn(text, title) {
+    ta.value = text;
+    ownTitle = title || '';
+    store.set('sr.own', ta.value);
+    store.set('sr.ownTitle', ownTitle);
+    ownMeta();
   }
   let ownTimer = null;
   ta.addEventListener('input', () => {
     clearTimeout(ownTimer);
-    ownTimer = setTimeout(() => { ownMeta(); store.set('sr.own', ta.value); }, 300);
+    ownTimer = setTimeout(() => { if (!ta.value.trim()) ownTitle = ''; ownMeta(); store.set('sr.own', ta.value); }, 300);
   });
-  $('fileInput').addEventListener('change', e => {
-    const f = e.target.files && e.target.files[0];
+
+  // PDF.js (Mozilla, Apache 2.0) is bundled in vendor/ and loaded only when a PDF is opened.
+  let pdfjsReady = null;
+  function loadPdfJs() {
+    if (pdfjsReady) return pdfjsReady;
+    pdfjsReady = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'vendor/pdfjs/pdf.min.js';
+      s.onload = () => {
+        const L = window.pdfjsLib;
+        if (!L) { reject(new Error('PDF reader missing')); return; }
+        L.GlobalWorkerOptions.workerSrc = 'vendor/pdfjs/pdf.worker.min.js';
+        resolve(L);
+      };
+      s.onerror = () => { pdfjsReady = null; reject(new Error('PDF reader could not load')); };
+      document.head.appendChild(s);
+    });
+    return pdfjsReady;
+  }
+
+  // One page of PDF text items -> paragraphs. Lines come from hasEOL; a vertical gap
+  // well above the usual line spacing starts a new paragraph; end-of-line hyphens are joined.
+  function pageToText(items) {
+    const lines = [];
+    let cur = '', y = null;
+    for (const it of items) {
+      if (typeof it.str !== 'string') continue;
+      if (cur === '' && it.str.trim()) y = it.transform[5];
+      cur += it.str;
+      if (it.hasEOL) { if (cur.trim()) lines.push({ t: cur.trim(), y }); cur = ''; }
+    }
+    if (cur.trim()) lines.push({ t: cur.trim(), y });
+    const body = lines.filter(l => !/^\d{1,4}$/.test(l.t)); // drop bare page numbers
+    const gaps = [];
+    for (let i = 1; i < body.length; i++) {
+      const g = Math.abs(body[i - 1].y - body[i].y);
+      if (g > 0) gaps.push(g);
+    }
+    gaps.sort((p, q) => p - q);
+    const usual = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+    let out = '';
+    body.forEach((l, i) => {
+      if (i === 0) { out = l.t; return; }
+      const gap = Math.abs(body[i - 1].y - l.y);
+      if (usual && gap > usual * 1.45) out += '\n\n' + l.t;
+      else if (/[\p{L}]-$/u.test(out) && /^\p{Ll}/u.test(l.t)) out = out.slice(0, -1) + l.t;
+      else out += ' ' + l.t;
+    });
+    return out;
+  }
+
+  async function pdfToText(data, onPage) {
+    const L = await loadPdfJs();
+    const pdf = await L.getDocument({ data, isEvalSupported: false }).promise;
+    const pages = [];
+    try {
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        pages.push(pageToText((await page.getTextContent()).items));
+        page.cleanup();
+        onPage(n, pdf.numPages);
+      }
+    } finally { pdf.destroy(); }
+    return pages.filter(p => p.trim()).join('\n\n');
+  }
+
+  async function openFile(f) {
     if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { ta.value = String(r.result || ''); store.set('sr.own', ta.value); ownMeta(); };
-    r.readAsText(f);
+    const msg = $('ownMeta');
+    const name = f.name.replace(/\.[^.]+$/, '');
+    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    if (!isPdf) {
+      const r = new FileReader();
+      r.onload = () => setOwn(String(r.result || ''), name);
+      r.readAsText(f);
+      return;
+    }
+    msg.textContent = 'Opening PDF…';
+    try {
+      const text = await pdfToText(await f.arrayBuffer(), (n, total) => { msg.textContent = `Reading PDF, page ${n} of ${total}…`; });
+      if (text.replace(/\s/g, '').length < 20) {
+        msg.textContent = 'This PDF has no selectable text. It may be a scanned image, which this reader cannot read.';
+        return;
+      }
+      setOwn(text, name);
+    } catch (err) {
+      msg.textContent = err && err.name === 'PasswordException'
+        ? 'This PDF is password protected. Open it elsewhere and save an unlocked copy.'
+        : 'Sorry, that PDF could not be read.';
+    }
+  }
+  $('fileInput').addEventListener('change', e => {
+    openFile(e.target.files && e.target.files[0]);
     e.target.value = '';
   });
-  function openOwn(mode) {
+  // Drop a file anywhere on the home page.
+  $('home').addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('drop').classList.add('over'); } });
+  $('home').addEventListener('dragleave', e => { if (e.target === $('home') || !$('home').contains(e.relatedTarget)) $('drop').classList.remove('over'); });
+  $('home').addEventListener('drop', e => {
+    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault();
+    $('drop').classList.remove('over');
+    openFile(e.dataTransfer.files[0]);
+  });
+
+  function openOwn() {
     const text = ta.value.trim();
     if (!text) { ta.focus(); return; }
+    enterFullscreen();
     store.set('sr.own', ta.value);
-    openDoc({ key: 'own:' + E.hash(text), title: 'Your text', lang: '', dir: 'auto', text }, mode);
+    openDoc({ key: 'own:' + E.hash(text), title: ownTitle || 'Your text', lang: '', dir: 'auto', text });
   }
-  $('ownRead').onclick = () => openOwn('rsvp');
-  $('ownAlong').onclick = () => openOwn('along');
-
-  /* Tabs */
-  function selectTab(which) {
-    ['library', 'own'].forEach(t => {
-      const on = t === which;
-      $('tab-' + t).setAttribute('aria-selected', String(on));
-      $('pane-' + t).hidden = !on;
-    });
-  }
-  $('tab-library').onclick = () => selectTab('library');
-  $('tab-own').onclick = () => selectTab('own');
+  $('ownRead').onclick = openOwn;
 
   /* ───────── Settings UI ───────── */
-  const OPTS = [['smart', 'smart'], ['ramp', 'ramp'], ['countdown', 'optCountdown'], ['breaks', 'breaks']];
+  const OPTS = [['smart', 'smart'], ['ramp', 'ramp'], ['countdown', 'optCountdown'], ['breaks', 'breaks'], ['contrast', 'contrast']];
   function applySettings() {
-    root.dataset.skin = settings.skin;
+    root.dataset.skin = settings.contrast ? 'contrast' : settings.skin;
+    $('rWpmOut').textContent = settings.wpm + ' wpm';
     if (settings.font === 'skin') delete root.dataset.font; else root.dataset.font = settings.font;
     root.dataset.focus = settings.focus;
     root.style.setProperty('--size', settings.size);
     const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#1a1a2e';
-    ['wpm', 'wpmNum', 'rWpm', 'rWpmNum'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = settings.wpm; });
-    $('skimNote').hidden = settings.wpm <= E.SKIM_WPM;
+    if (meta) meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#e9e7e4';
+    ['wpm', 'wpmNum', 'rWpm'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = settings.wpm; });
     $('size').value = settings.size;
     $('font').value = settings.font;
     $('focus').value = settings.focus;
@@ -265,47 +398,45 @@
     if (doc) updateStatus();
   }
   let booksTimer = null;
-  function renderBooksSoon() { clearTimeout(booksTimer); booksTimer = setTimeout(renderBooks, 200); }
+  function renderBooksSoon() { $('spdOut').textContent = settings.wpm; clearTimeout(booksTimer); booksTimer = setTimeout(() => { renderBooks(); renderHero(); }, 200); }
 
   $('wpm').addEventListener('input', e => setWPM(e.target.value));
   $('rWpm').addEventListener('input', e => setWPM(e.target.value));
   $('wpmNum').addEventListener('change', e => setWPM(e.target.value));
-  $('rWpmNum').addEventListener('change', e => setWPM(e.target.value));
   $('size').addEventListener('input', e => { settings.size = +e.target.value; saveSettings(); applySettings(); });
   $('font').addEventListener('change', e => { settings.font = e.target.value; saveSettings(); applySettings(); });
   $('focus').addEventListener('change', e => { settings.focus = e.target.value; saveSettings(); applySettings(); });
-  OPTS.forEach(([k, id]) => $(id).addEventListener('change', e => { settings[k] = e.target.checked; saveSettings(); }));
+  OPTS.forEach(([k, id]) => $(id).addEventListener('change', e => { settings[k] = e.target.checked; saveSettings(); applySettings(); }));
 
   /* ───────── Shared document state ───────── */
   let doc = null;      // {key, title, lang, dir, text, tokens}
   let idx = 0;
-  let mode = null;     // 'rsvp' | 'along'
+  let mode = null;     // 'rsvp' while reading
 
-  function openDoc(d, m) {
+  function openDoc(d) {
     d.tokens = E.tokenize(d.text, d.lang);
     if (!d.tokens.length) return;
     doc = d;
     const saved = positions[d.key] || 0;
     idx = saved > 0 && saved < d.tokens.length - 1 ? E.sentenceStart(d.tokens, saved) : 0;
     $('home').hidden = true;
-    if (m === 'along') openAlong(); else openReader(true);
+    openReader(true);
   }
 
   function backHome() {
     stopAll();
     savePos();
     $('reader').hidden = true;
-    $('along').hidden = true;
     $('home').hidden = false;
     mode = null;
-    exitFullscreen();
+    if (!touch) exitFullscreen();
     renderBooks();
+    renderHero();
     doc = null;
   }
 
   function stopAll() {
     pause(true);
-    stopSpeech();
     clearCountdown();
   }
 
@@ -327,6 +458,16 @@
   function onFsChange() { if (!isFullscreen() && playing) pause(); }
   document.addEventListener('fullscreenchange', onFsChange);
   document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  if (touch && !standalone) {
+    document.addEventListener('pointerup', function first() {
+      if (!isFullscreen()) enterFullscreen();
+    }, { once: true, capture: true });
+  }
+  // iPhone Safari has no fullscreen for pages: the home-screen app is the way.
+  const iosSafari = /iP(hone|od)/.test(navigator.userAgent) && !standalone;
+  if (iosSafari && !store.get('sr.tipDone', false)) $('installTip').hidden = false;
+  $('tipClose').onclick = () => { $('installTip').hidden = true; store.set('sr.tipDone', true); };
 
   /* ───────── RSVP reader ───────── */
   const reader = $('reader');
@@ -369,18 +510,15 @@
   function updateStatus() {
     if (!doc || mode !== 'rsvp') return;
     const n = doc.tokens.length;
-    const eff = E.effectiveWPM(doc.tokens, settings.wpm, { smart: settings.smart });
     const left = doc.tokens.slice(idx).reduce((s, t) => s + E.duration(t, settings.wpm, { smart: settings.smart }), 0);
     const mins = Math.max(1, Math.round(left / 60000));
     $('rstatus').textContent = `Word ${(idx + 1).toLocaleString()} of ${n.toLocaleString()} · ` +
-      `${settings.wpm} WPM (about ${eff} with pauses) · ${mins} min left` +
-      (settings.wpm > E.SKIM_WPM ? ' · skimming speed' : '');
+      `${mins} min left`;
   }
 
   function openReader(fresh) {
     mode = 'rsvp';
     rewindOnResume = false;
-    $('along').hidden = true;
     reader.hidden = false;
     $('done').hidden = true;
     wordEl.lang = doc.lang || '';
@@ -465,6 +603,8 @@
     showControls(true);
     showContext();
     updateStatus();
+    $('hint').hidden = settings.seenHint;
+    if (!settings.seenHint) { settings.seenHint = true; saveSettings(); }
     savePos();
     $('live').textContent = `Paused. ${$('rstatus').textContent}`;
   }
@@ -522,7 +662,7 @@
     $('done').hidden = false;
     $('context').hidden = true;
     showControls(false);
-    exitFullscreen();
+    if (!touch) exitFullscreen();
     $('bAgain').focus();
   }
 
@@ -550,175 +690,11 @@
   $('bPlay').onclick = togglePlay;
   $('bBack').onclick = () => step(idx - 1);
   $('bFwd').onclick = () => step(idx + 1);
-  $('bSentBack').onclick = () => step(E.prevSentence(doc.tokens, idx));
-  $('bSentFwd').onclick = () => step(E.nextSentence(doc.tokens, idx));
   $('bExit').onclick = backHome;
   $('bDoneExit').onclick = backHome;
   $('bAgain').onclick = () => { idx = 0; readMs = 0; lastBreakAt = 0; $('done').hidden = true; enterFullscreen(); play(); };
-  $('bAlong').onclick = () => { pause(true); exitFullscreen(); openAlong(); };
 
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) pause(); });
-
-  /* ───────── Read-Along ───────── */
-  const alongText = $('alongText');
-  let wordSpans = [];
-
-  function openAlong() {
-    mode = 'along';
-    reader.hidden = true;
-    $('along').hidden = false;
-    $('alongTitle').textContent = doc.title;
-    alongText.lang = doc.lang || '';
-    alongText.dir = doc.dir || 'auto';
-    renderAlong();
-    markAlong(true);
-    $('aNext').focus();
-  }
-
-  function renderAlong() {
-    alongText.textContent = '';
-    wordSpans = [];
-    let p = null, s = null, lastPara = -1, lastSent = -1;
-    doc.tokens.forEach((t, i) => {
-      if (t.para !== lastPara) {
-        p = document.createElement('p');
-        alongText.appendChild(p);
-        lastPara = t.para; lastSent = -1;
-      }
-      if (t.sent !== lastSent) {
-        s = document.createElement('span');
-        s.className = 's';
-        p.appendChild(s);
-        lastSent = t.sent;
-      } else s.append(' ');
-      const w = document.createElement('span');
-      w.className = 'w';
-      w.dataset.i = i;
-      w.textContent = t.w;
-      s.appendChild(w);
-      wordSpans.push(w);
-      if (t.end === 'sent') p.append(' ');
-    });
-  }
-
-  let onWord = null, onSent = null;
-  function markAlong(scroll) {
-    if (onWord) onWord.classList.remove('on');
-    if (onSent) onSent.classList.remove('on-sent');
-    onWord = wordSpans[idx];
-    if (!onWord) return;
-    onWord.classList.add('on');
-    onSent = onWord.parentElement;
-    onSent.classList.add('on-sent');
-    if (scroll) onWord.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
-    if (idx % 10 === 0) savePos();
-  }
-
-  function alongGo(i) {
-    idx = Math.max(0, Math.min(doc.tokens.length - 1, i));
-    markAlong(true);
-  }
-
-  alongText.addEventListener('click', e => {
-    const w = e.target.closest('.w');
-    if (!w) return;
-    stopSpeech();
-    alongGo(+w.dataset.i);
-    speakWord(doc.tokens[idx].w);
-  });
-  $('aNext').onclick = () => { stopSpeech(); alongGo(idx + 1); };
-  $('aBack').onclick = () => { stopSpeech(); alongGo(idx - 1); };
-  $('aExit').onclick = backHome;
-  $('aRsvp').onclick = () => { stopSpeech(); openReader(true); };
-  $('aBigger').onclick = () => { settings.size = Math.min(2.4, +(settings.size + 0.1).toFixed(1)); saveSettings(); applySettings(); };
-  $('aSmaller').onclick = () => { settings.size = Math.max(0.6, +(settings.size - 0.1).toFixed(1)); saveSettings(); applySettings(); };
-
-  /* Read aloud with the browser's own speech engine (stays on device or OS). */
-  const synth = window.speechSynthesis;
-  let speaking = false;
-  if (!synth) $('aSpeak').hidden = true;
-
-  function voiceFor(lang) {
-    if (!synth || !lang) return null;
-    const vs = synth.getVoices();
-    return vs.find(v => v.lang && v.lang.toLowerCase().startsWith(lang.toLowerCase())) || null;
-  }
-
-  function speakWord(w) {
-    if (!synth) return;
-    const u = new SpeechSynthesisUtterance(w.replace(/[^\p{L}\p{N}'\s-]/gu, ''));
-    u.lang = doc.lang || '';
-    const v = voiceFor(doc.lang); if (v) u.voice = v;
-    u.rate = 0.85;
-    synth.cancel();
-    synth.speak(u);
-  }
-
-  // Speak sentence by sentence from the current word, moving the highlight.
-  function speakFrom(i) {
-    if (!speaking || i >= doc.tokens.length) { stopSpeech(); return; }
-    const t = doc.tokens;
-    const [, b] = E.sentenceRange(t, t[i].sent);
-    const words = t.slice(i, b + 1);
-    const starts = [];
-    let text = '';
-    words.forEach((x, k) => { starts.push(text.length); text += x.w + (k < words.length - 1 ? ' ' : ''); });
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = doc.lang || '';
-    const v = voiceFor(doc.lang); if (v) u.voice = v;
-    u.rate = 0.9; // gentle, steady pace for new readers
-    alongGo(i);
-    u.onboundary = e => {
-      if (e.name && e.name !== 'word') return;
-      let k = 0;
-      while (k + 1 < starts.length && starts[k + 1] <= e.charIndex) k++;
-      idx = i + k;
-      markAlong(false);
-      if (onWord) onWord.scrollIntoView({ block: 'nearest' });
-    };
-    u.onend = () => { if (speaking) speakFrom(b + 1); };
-    u.onerror = e => {
-      if (e.error !== 'interrupted' && e.error !== 'canceled') sayNoVoice();
-      stopSpeech();
-    };
-    synth.speak(u);
-  }
-
-  function stopSpeech() {
-    if (!synth) return;
-    speaking = false;
-    synth.cancel();
-    $('aSpeak').setAttribute('aria-pressed', 'false');
-    $('aSpeak').innerHTML = '&#128264; Read aloud';
-  }
-
-  // Voices load asynchronously; wait briefly for them before deciding there are none.
-  function voicesReady() {
-    if (synth.getVoices().length) return Promise.resolve(true);
-    return new Promise(res => {
-      const done = () => res(synth.getVoices().length > 0);
-      synth.addEventListener('voiceschanged', done, { once: true });
-      setTimeout(done, 1200);
-    });
-  }
-
-  function sayNoVoice() {
-    const m = $('aMsg');
-    m.textContent = 'No speech voice is installed in this browser. Try another browser, or add a voice in your system settings.';
-    m.hidden = false;
-    clearTimeout(sayNoVoice.t);
-    sayNoVoice.t = setTimeout(() => { m.hidden = true; }, 7000);
-  }
-
-  $('aSpeak').onclick = async () => {
-    if (speaking) { stopSpeech(); return; }
-    if (!(await voicesReady())) { sayNoVoice(); return; }
-    speaking = true;
-    $('aSpeak').setAttribute('aria-pressed', 'true');
-    $('aSpeak').innerHTML = '&#9632; Stop';
-    synth.cancel();
-    speakFrom(idx);
-  };
 
   /* ───────── Keyboard ───────── */
   document.addEventListener('keydown', e => {
@@ -760,12 +736,6 @@
       return;
     }
 
-    if (mode === 'along' && !$('along').hidden) {
-      if (e.key === 'Escape') { e.preventDefault(); backHome(); return; }
-      if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
-      if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); stopSpeech(); alongGo(idx + 1); }
-      else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); stopSpeech(); alongGo(idx - 1); }
-    }
   });
 
   /* ───────── Start ───────── */
@@ -773,7 +743,10 @@
   applySettings();
   renderShelves();
   renderBooks();
+  renderCredits();
+  renderHero();
   ownMeta();
+  startDemo();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

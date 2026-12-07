@@ -5,8 +5,7 @@
   'use strict';
 
   const MIN_WPM = 50;
-  const MAX_WPM = 700;
-  const SKIM_WPM = 500;
+  const MAX_WPM = 1000;
   const LONG_TOKEN = 16;
 
   const hasSeg = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function';
@@ -169,7 +168,7 @@
   }
 
   const Engine = {
-    MIN_WPM, MAX_WPM, SKIM_WPM,
+    MIN_WPM, MAX_WPM,
     tokenize, pace, orpIndex, splitAtOrp, duration, rampedWPM, effectiveWPM, clampWPM,
     sentenceStart, sentenceRange, prevSentence, nextSentence, hash, graphemes,
   };

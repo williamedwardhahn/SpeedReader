@@ -1,13 +1,19 @@
 <!DOCTYPE html>
-<html lang="en" data-skin="cinema">
+<html lang="en" data-skin="oxford">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>SpeedReader: read one word at a time</title>
-<meta name="description" content="A free, private reader that shows one word at a time. Read at your own pace. No accounts, no tracking, works offline.">
-<meta name="theme-color" content="#1a1a2e">
+<meta name="description" content="A free, private reader that shows one word at a time. Open text or PDF. Read at your own pace. No accounts, no tracking, works offline.">
+<meta name="theme-color" content="#e9e7e4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- Opened from the home screen, the app runs without the browser's address bar. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SpeedReader">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="style.css">
 <script>
@@ -23,104 +29,126 @@
 
 <!-- ═════════ Home ═════════ -->
 <main id="home">
-  <div class="topbar">
-    <div>
-      <h1>SpeedReader</h1>
-      <blockquote class="slogan">
-        <p>“All who joy would win must share it — Happiness was born a twin.”</p>
-        <footer>Lord Byron</footer>
-      </blockquote>
-      <p class="tagline">Read one word at a time. Set your own pace. Free, offline, no accounts, no tracking.</p>
+  <p class="tip" id="installTip" hidden>
+    <span>For full screen on iPhone: tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span>
+    <button class="link" id="tipClose" type="button" aria-label="Dismiss">&times;</button>
+  </p>
+  <header class="top">
+    <a class="wordmark" href="./" aria-label="SpeedReader home">Speed<em>Reader</em></a>
+    <button class="link" id="openSettings" type="button" aria-haspopup="dialog">Settings</button>
+  </header>
+
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="demo" aria-hidden="true">
+      <i class="tick top"></i><i class="tick bottom"></i>
+      <div class="demo-word" id="demoWord"><span class="pre"></span><span class="orp"></span><span class="post"></span></div>
     </div>
-  </div>
+    <h1 class="headline" id="heroTitle">Read one word at a&nbsp;time.</h1>
+    <p class="sub">Your eyes stay still. The words come to you.</p>
+    <div class="hero-actions">
+      <button class="btn primary big" id="heroStart" type="button">Start reading</button>
+      <div class="stepper" role="group" aria-label="Reading speed">
+        <button type="button" id="spdDown" aria-label="Slower">&minus;</button>
+        <span class="stepper-val"><output id="spdOut" for="wpm">300</output>&nbsp;wpm</span>
+        <button type="button" id="spdUp" aria-label="Faster">+</button>
+      </div>
+    </div>
+    <p class="hero-next" id="heroNext"></p>
+    <button class="link own-link" id="toOwn" type="button">or paste your own text, or open a PDF</button>
+  </section>
 
-  <div class="tabs" role="tablist" aria-label="Choose what to read">
-    <button class="btn" role="tab" id="tab-library" aria-controls="pane-library" aria-selected="true">Library</button>
-    <button class="btn" role="tab" id="tab-own" aria-controls="pane-own" aria-selected="false">Your own text</button>
-  </div>
-
-  <section id="pane-library" class="panel" role="tabpanel" aria-labelledby="tab-library">
+  <section class="library" id="pane-library" aria-labelledby="libTitle">
+    <h2 class="section-title" id="libTitle">Library</h2>
     <div class="shelves" id="shelves" role="group" aria-label="Shelves"></div>
     <div class="books" id="books"></div>
     <p class="meta" id="libraryNote" hidden></p>
+    <details class="all-credits">
+      <summary>Credits &amp; licences</summary>
+      <div id="credits"></div>
+    </details>
   </section>
 
-  <section id="pane-own" class="panel" role="tabpanel" aria-labelledby="tab-own" hidden>
-    <label for="textArea" class="sr-only">Text to read</label>
-    <textarea id="textArea" placeholder="Paste any text here, or open a .txt file…"></textarea>
+  <section class="own" id="pane-own" aria-labelledby="ownTitle">
+    <h2 class="section-title" id="ownTitle">Your own text</h2>
+    <div class="drop" id="drop">
+      <label for="textArea" class="sr-only">Text to read</label>
+      <textarea id="textArea" placeholder="Paste any text here, or drop a PDF or .txt file."></textarea>
+    </div>
     <div class="row">
-      <button class="btn primary big" id="ownRead">Start Reading</button>
-      <button class="btn" id="ownAlong">Read-Along</button>
-      <label class="btn" for="fileInput">Open .txt file</label>
-      <input type="file" id="fileInput" accept=".txt,text/plain" class="sr-only">
-      <span class="meta" id="ownMeta"></span>
+      <button class="btn primary big" id="ownRead">Start reading</button>
+      <label class="btn" for="fileInput">Open PDF or text file</label>
+      <input type="file" id="fileInput" accept=".pdf,application/pdf,.txt,text/plain" class="sr-only">
+      <span class="meta" id="ownMeta" role="status"></span>
     </div>
   </section>
-
-  <details class="settings panel" id="settings">
-    <summary>Settings &amp; skins</summary>
-
-    <div class="field">
-      <span class="label" id="skinLabel">Skin</span>
-      <div class="skins" id="skins" role="radiogroup" aria-labelledby="skinLabel"></div>
-    </div>
-
-    <div class="settings-grid">
-      <div class="field">
-        <label for="wpm">Speed (words per minute)</label>
-        <div class="wpm-line">
-          <input type="range" id="wpm" min="50" max="700" step="10">
-          <input type="number" id="wpmNum" min="50" max="700" step="10" aria-label="Words per minute">
-        </div>
-        <span class="skim" id="skimNote" hidden>Skimming speed: understanding drops above 500.</span>
-        <p class="hint">Most adults read 200–300 words per minute. Start slow.</p>
-      </div>
-
-      <div class="field">
-        <label for="size">Word size</label>
-        <input type="range" id="size" min="0.6" max="2.4" step="0.1">
-      </div>
-
-      <div class="field">
-        <label for="font">Font</label>
-        <select id="font">
-          <option value="skin">Skin default</option>
-          <option value="sans">Sans</option>
-          <option value="serif">Serif</option>
-          <option value="readable">Extra readable</option>
-          <option value="mono">Monospace</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label for="focus">Focus letter</label>
-        <select id="focus">
-          <option value="color">Colour</option>
-          <option value="underline">Colour and underline</option>
-          <option value="plain">Off (centred word)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <span class="label">Pacing</span>
-        <label class="check"><input type="checkbox" id="smart"> Smart pauses (punctuation, long words)</label>
-        <label class="check"><input type="checkbox" id="ramp"> Ease in at start</label>
-        <label class="check"><input type="checkbox" id="optCountdown"> 3-2-1 countdown</label>
-        <label class="check"><input type="checkbox" id="breaks"> Remind me to rest every 10 minutes</label>
-      </div>
-    </div>
-  </details>
 
   <footer class="about">
-    <p>Showing one word at a time can help you focus and read on small screens. It does not make
-      reading faster without cost: understanding drops as speed goes up, so pick a speed that feels
-      comfortable. Children learning to read should use <strong>Read-Along</strong>.</p>
-    <p>Rapidly changing text can be uncomfortable for some people and may trigger migraines or
-      seizures in rare cases. Take breaks.</p>
-    <p>Private: nothing leaves your device. Settings and your place in each text are stored only in this browser.
-      <a href="https://github.com/williamedwardhahn/SpeedReader">Source code</a> (MIT).</p>
+    <blockquote class="slogan">
+      <p>&ldquo;All who joy would win must share it &mdash; Happiness was born a twin.&rdquo;</p>
+      <footer>Lord Byron</footer>
+    </blockquote>
+    <p class="note">One word at a time helps you focus; it does not make reading faster for free, because
+      understanding drops as speed rises. Take breaks if flashing text bothers you.<br>
+      Nothing leaves your device.</p>
   </footer>
 </main>
+
+<!-- ═════════ Settings sheet ═════════ -->
+<dialog class="sheet" id="settings" aria-labelledby="setTitle">
+  <div class="sheet-head">
+    <h2 id="setTitle">Settings</h2>
+    <button class="btn small" id="closeSettings" type="button">Done</button>
+  </div>
+
+  <div class="field">
+    <span class="label" id="skinLabel">Appearance</span>
+    <div class="skins" id="skins" role="radiogroup" aria-labelledby="skinLabel"></div>
+    <label class="check"><input type="checkbox" id="contrast"> High contrast (low vision)</label>
+  </div>
+
+  <div class="settings-grid">
+    <div class="field">
+      <label for="wpm">Speed</label>
+      <div class="wpm-line">
+        <input type="range" id="wpm" min="50" max="1000" step="10">
+        <input type="number" id="wpmNum" min="50" max="1000" step="10" aria-label="Words per minute">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="size">Word size</label>
+      <input type="range" id="size" min="0.6" max="2.4" step="0.1">
+    </div>
+
+    <div class="field">
+      <label for="font">Font</label>
+      <select id="font">
+        <option value="skin">Default</option>
+        <option value="sans">Sans</option>
+        <option value="serif">Serif</option>
+        <option value="readable">Extra readable</option>
+        <option value="mono">Monospace</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="focus">Focus letter</label>
+      <select id="focus">
+        <option value="color">Colour</option>
+        <option value="underline">Colour and underline</option>
+        <option value="plain">Off (centred word)</option>
+      </select>
+    </div>
+
+    <div class="field wide">
+      <span class="label">Pacing</span>
+      <label class="check"><input type="checkbox" id="smart"> Smart pauses (punctuation, long words)</label>
+      <label class="check"><input type="checkbox" id="ramp"> Ease in at start</label>
+      <label class="check"><input type="checkbox" id="optCountdown"> 3-2-1 countdown</label>
+      <label class="check"><input type="checkbox" id="breaks"> Remind me to rest every 10 minutes</label>
+    </div>
+  </div>
+</dialog>
 
 <!-- ═════════ RSVP reader ═════════ -->
 <div id="reader" hidden>
@@ -134,31 +162,28 @@
 
   <div id="controls" role="group" aria-label="Reader controls">
     <div class="row">
-      <button class="btn" id="bSentBack" aria-label="Back one sentence">&#9198;</button>
       <button class="btn" id="bBack" aria-label="Back one word">&#9664;</button>
       <button class="btn primary" id="bPlay">Pause</button>
       <button class="btn" id="bFwd" aria-label="Forward one word">&#9654;</button>
-      <button class="btn" id="bSentFwd" aria-label="Forward one sentence">&#9197;</button>
     </div>
     <div class="wpm-line">
-      <label for="rWpm" class="meta">WPM</label>
-      <input type="range" id="rWpm" min="50" max="700" step="10">
-      <input type="number" id="rWpmNum" min="50" max="700" step="10" aria-label="Words per minute">
+      <label for="rWpm" class="meta">Speed</label>
+      <input type="range" id="rWpm" min="50" max="1000" step="10">
+      <output id="rWpmOut" for="rWpm"></output>
     </div>
     <div id="rstatus"></div>
     <div class="row">
-      <button class="btn small" id="bAlong">Read-Along view</button>
       <button class="btn small" id="bExit">&#8592; Library</button>
     </div>
-    <div id="hint">
+    <div id="hint" hidden>
       <kbd>Space</kbd> pause &nbsp; <kbd>&larr;</kbd><kbd>&rarr;</kbd> word &nbsp;
       <kbd>Shift</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd> sentence &nbsp;
-      <kbd>&uarr;</kbd><kbd>&darr;</kbd> speed &nbsp; <kbd>Esc</kbd> leave fullscreen, again to exit
+      <kbd>&uarr;</kbd><kbd>&darr;</kbd> speed &nbsp; <kbd>Esc</kbd> exit
     </div>
   </div>
 
   <div id="done" hidden>
-    <h2>Finished</h2>
+    <h2>Finished.</h2>
     <p id="doneStats"></p>
     <div class="row">
       <button class="btn primary" id="bAgain">Read again</button>
@@ -167,24 +192,6 @@
   </div>
 
   <div class="sr-only" role="status" aria-live="polite" id="live"></div>
-</div>
-
-<!-- ═════════ Read-Along ═════════ -->
-<div id="along" hidden>
-  <div class="bar">
-    <span class="title" id="alongTitle"></span>
-    <button class="btn small" id="aSpeak" aria-pressed="false">&#128264; Read aloud</button>
-    <button class="btn small" id="aSmaller" aria-label="Smaller text">A&minus;</button>
-    <button class="btn small" id="aBigger" aria-label="Bigger text">A+</button>
-    <button class="btn small" id="aRsvp">One-word view</button>
-    <button class="btn small" id="aExit">&#8592; Library</button>
-  </div>
-  <p id="aMsg" class="along-msg" role="status" hidden></p>
-  <div id="alongText" lang="en"></div>
-  <div class="nav">
-    <button class="btn" id="aBack">&#9664; Back</button>
-    <button class="btn primary" id="aNext">Next &#9654;</button>
-  </div>
 </div>
 
 <script src="engine.js"></script>

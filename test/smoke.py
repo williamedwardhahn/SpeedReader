@@ -42,18 +42,23 @@ def run(browser_type):
     check("Byron slogan shown", "Happiness was born a twin" in page.inner_text(".slogan"))
 
     # Skins: each one changes the background.
-    page.click("#settings summary")
+    page.click("#openSettings")
+    check("settings open as a sheet", page.is_visible("#settings"))
     bgs = set()
     for b in page.locator(".skin").all():
         b.click()
         bgs.add(page.evaluate("['--bg','--word','--accent'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v)).join()"))
     check("every skin has its own colours", len(bgs) == page.locator(".skin").count(), f"{len(bgs)} distinct")
-    page.locator('.skin[data-id="cinema"]').click()
+    page.check("#contrast")
+    check("high contrast option", page.evaluate("document.documentElement.dataset.skin") == "contrast")
+    page.uncheck("#contrast")
+    page.locator('.skin[data-id="night"]').click()
+    page.click("#closeSettings")
     page.reload()
-    check("skin choice survives reload", page.evaluate("document.documentElement.dataset.skin") == "cinema")
+    check("skin choice survives reload", page.evaluate("document.documentElement.dataset.skin") == "night")
 
     # RSVP playback at 300 WPM.
-    page.locator(".book", has_text="It Works").get_by_role("button", name="Read It Works one word at a time").click()
+    page.get_by_role("button", name="Read It Works one word at a time").click()
     page.wait_for_timeout(3000)
     i = page.evaluate("SR.idx")
     check("plays at a sane speed", 6 <= i <= 16, f"{i} words in 3 s")
@@ -62,7 +67,8 @@ def run(browser_type):
     page.click("#stage")
     check("click on word pauses", page.evaluate("SR.playing") is False)
     check("context sentence shown on pause", page.is_visible("#context") and page.locator("#context mark").count() == 1)
-    check("status line filled", "WPM" in page.inner_text("#rstatus"))
+    check("status line filled", "min left" in page.inner_text("#rstatus"))
+    check("key hints shown on first pause", page.is_visible("#hint"))
 
     i0 = page.evaluate("SR.idx")
     page.keyboard.press("ArrowRight")
@@ -86,7 +92,6 @@ def run(browser_type):
 
     # Long word stays centred on its focus letter.
     page.keyboard.press("Escape")
-    page.click("#tab-own")
     page.fill("#textArea", "Short antidisestablishmentarianism word.")
     page.click("#ownRead")
     page.wait_for_timeout(200)
@@ -100,19 +105,14 @@ def run(browser_type):
     page.keyboard.press("Escape")
     check("Esc returns to library", page.is_visible("#home"))
 
-    # Read-Along.
-    page.click("#tab-library")
-    page.locator(".book", has_text="It Works").get_by_role("button", name="Read-Along: It Works").click()
-    check("read-along shows full text", page.locator("#alongText .w").count() > 100)
-    i0 = page.evaluate("SR.idx")
-    page.click("#aNext")
-    check("next moves highlight", page.evaluate("SR.idx") == i0 + 1 and page.locator(".w.on").count() == 1)
-    page.locator("#alongText .w").nth(30).click()
-    check("tap a word selects it", page.evaluate("SR.idx") == 30)
-    page.click("#aRsvp")
-    page.wait_for_timeout(300)
-    check("switch to one-word view keeps place", page.evaluate("SR.idx") >= 30)
-    page.keyboard.press("Escape")
+    # PDF: text is extracted on the device, paragraphs kept, line-end hyphens joined.
+    page.set_input_files("#fileInput", str(ROOT / "test" / "sample.pdf"))
+    page.wait_for_function("document.querySelector('#textArea').value.includes('Page two')", timeout=20000)
+    txt = page.input_value("#textArea")
+    check("PDF text extracted", "quick brown fox" in txt and "extraordinarily" in txt and txt.count("\n\n") >= 3, repr(txt[:80]))
+
+    # Read-Along is removed for now: one-word view only.
+    check("no Read-Along buttons", page.get_by_role("button", name="Read-Along").count() == 0)
     page.close()
 
     # ── Phone: tap pauses (no double toggle) ──
@@ -120,7 +120,7 @@ def run(browser_type):
     phone = ctx.new_page()
     phone.on("pageerror", lambda e: errors.append(str(e)))
     phone.goto(URL)
-    phone.locator(".book").first.get_by_role("button", name="Read", exact=False).first.click()
+    phone.locator(".book").first.click()
     phone.wait_for_timeout(1200)
     phone.tap("#stage")
     phone.wait_for_timeout(300)

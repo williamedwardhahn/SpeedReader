@@ -53,7 +53,7 @@ test('speed is clamped to the safe range', () => {
   assert.strictEqual(E.clampWPM(5000), E.MAX_WPM);
   assert.strictEqual(E.clampWPM(1), E.MIN_WPM);
   assert.strictEqual(E.clampWPM('abc'), 300);
-  assert.strictEqual(E.MAX_WPM, 700);
+  assert.strictEqual(E.MAX_WPM, 1000);
 });
 
 test('effective WPM with pauses is below the dial setting', () => {

@@ -9,38 +9,41 @@ No accounts, no tracking, works offline.
 
 ## What it does
 
-- **One-word view (RSVP):** fullscreen, one word at a time, the focus letter of every word on the same spot. Smart pauses at punctuation, an easy start, and "what did I just read?" context when you pause.
-- **Read-Along:** the whole text in large type with the current word highlighted. Tap to move, or have it read aloud at a gentle, steady pace. Read-aloud uses your device's own speech voices; if none is installed, the app says so. Made for children and new readers.
-- **Library:** 16 free texts on four shelves (beginning readers, young readers, adults, scripture) in English, Spanish, French, Swahili and isiZulu. Paste or open your own text too.
-- **Skins:** Cinema, Classic, Paper, Night, Instrument, Ocean, Sunny, High contrast. Font, word size and focus-letter style are adjustable.
+- **One-word view (RSVP):** full screen, one word at a time, the focus letter of every word on the same spot. Smart pauses at punctuation, an easy start, and "what did I just read?" context when you pause. Up to 1,000 words per minute.
+- **Home page:** a live one-word demo, one **Start reading** button (continues your last text) and a speed control.
+- **Library:** 24 free texts on four shelves (beginning readers, young readers, adults, scripture) in English, Spanish, French, Swahili and isiZulu.
+- **Your own text or PDF:** paste text, or open or drop a PDF or `.txt` file. PDFs are read on your device with PDF.js; nothing is uploaded. Scanned PDFs (images without a text layer) can't be read.
+- **Look:** three skins: Oxford (the default: warm grey page, charcoal ink, one maroon focus letter), Paper and Night, plus a High contrast option for low vision. Font, word size and focus-letter style are adjustable in Settings.
+- **Phones:** on Android the app goes full screen on your first tap. On iPhone, Safari can't hide its address bar, so add SpeedReader to the Home Screen (Share → Add to Home Screen) and open it from there.
 - **Remembers** your speed, skin and your place in each text, only in your browser.
 
 ## Keys
 
-| Key | One-word view | Read-Along |
-|---|---|---|
-| Space | pause / play | next word |
-| ← → | back / forward one word | back / next word |
-| Shift + ← → | back / forward one sentence | |
-| ↑ ↓ | speed | |
-| Esc | leave fullscreen, then exit | exit |
+| Key | One-word view |
+|---|---|
+| Space | pause / play |
+| ← → | back / forward one word |
+| Shift + ← → | back / forward one sentence |
+| ↑ ↓ | speed |
+| Esc | leave full screen, then exit |
 
 ## Honest notes
 
 Showing one word at a time can help with focus and small screens. It does not make reading
-faster without cost: understanding drops as speed rises (Rayner et al., 2016), so speed is capped
-at 700 words per minute and anything above 500 is labelled skimming. Children learning to read
-should use Read-Along. Rapidly changing text can trigger migraines or seizures in rare cases.
+faster without cost: understanding drops as speed rises (Rayner et al., 2016). Speed goes up to
+1,000 words per minute. Rapidly changing text can trigger migraines or seizures in rare cases.
 
 ## Develop
 
 No build step. Open `index.html`, or serve the folder (`python3 -m http.server`) to test offline mode.
 
 - `engine.js` text splitting, focus letter, timing (pure functions)
-- `app.js` library, settings, reader, Read-Along
-- `skins.css` skins; add one by copying a block and adding it to `SKINS` in `app.js`
+- `app.js` library, settings, reader
+- `skins.css` skins and bundled fonts (`fonts/`: Atkinson Hyperlegible Next for the reading word, Instrument Sans, Cormorant Garamond, Libre Caslon; SIL Open Font License); add one by copying a block and adding it to `SKINS` in `app.js`
+- `vendor/pdfjs/` PDF.js 3.11 (Apache 2.0), loaded only when a PDF is opened
 - `texts/` one `.js` file per text plus `library.js` with source and license for each
-- Tests: `node --test` (engine) and `python3 test/smoke.py` (browser, needs Playwright)
+- `icon.svg`, `icon-180.png`, `icon-512.png` app icons (PNGs for home screens)
+- Tests: `node --test` (engine) and `python3 test/smoke.py` (browser, needs Playwright; `test/sample.pdf` checks PDF import)
 
 Plan: [ROADMAP.md](ROADMAP.md). Evidence behind each feature: [RESEARCH_AND_IMPROVEMENTS.md](RESEARCH_AND_IMPROVEMENTS.md).
 
@@ -56,9 +59,10 @@ Kept as git tags (`git checkout <tag>` to see one):
 | `archive/cinema-2026` | Dark gray and red cinema mode, February 2026 |
 | `archive/advanced-2026` | Navy and cyan two-panel version, February 2026 |
 | `archive/instrument-ui` | Dark amber "instrument" design, February 2026 |
+| `archive/read-along-v1.0` | v1.0.1 with Read-Along and read-aloud, December 2026 |
 
 `reader1.html` and `index_old.html` are also still served from this folder.
 
 ## License
 
-Code: MIT. Texts: see `texts/library.js` for each work's license and source.
+Code: MIT. Texts: see `texts/library.js` (and Credits & licences in the app) for each work's license and source. Fonts: SIL Open Font License (`fonts/`). PDF.js: Apache 2.0 (`vendor/pdfjs/`).

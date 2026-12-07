@@ -2,136 +2,121 @@
    A skin is a set of CSS variables on <html data-skin="...">.
    To add one: copy a block, change the values, and add an entry to SKINS in app.js. */
 
+/* Bundled fonts (SIL Open Font License, see fonts/). Local files: nothing is requested from other sites. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';   /* designed by the Braille Institute for legibility */
+  src: url('fonts/atkinson.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('fonts/instrument.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('fonts/cormorant.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('fonts/cormorant-italic.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('fonts/caslon.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  src: url('fonts/caslon-italic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+}
+
 :root,
-[data-skin="cinema"] {            /* Feb 2026: dark gray and red */
-  --bg: #1a1a2e;
-  --panel: #16213e;
-  --panel-2: #1f2b4d;
-  --text: #e0e0e0;
-  --muted: #a3a3b8;
-  --border: #3b4766;
-  --accent: #e94560;
-  --btn: #c92f4b;
+[data-skin="oxford"] {            /* Dec 2026: warm grey and maroon (the default) */
+  /* Speed-reading colours: dark text on a light page (positive polarity) reads better than
+     light on dark; a soft grey page and charcoal ink keep strong contrast (12.8:1) without
+     the glare of black on white; one maroon focus letter (6.6:1) gives the eye a single
+     fixation point. The word is set in Atkinson Hyperlegible, made for letter clarity. */
+  --bg: #e9e7e4;
+  --panel: #f4f3f1;
+  --panel-2: #dfdcd8;
+  --text: #252223;
+  --muted: #615c5d;
+  --border: #9c9592;
+  --hair: #cfcac6;
+  --rule: #252223;
+  --accent: #7b1e2e;
+  --btn: #7b1e2e;
   --btn-ink: #ffffff;
-  --focus-letter: #ff5c74;
-  --guide: #e94560;
-  --word: #e8e8ee;
-  --context-hl: rgba(233, 69, 96, 0.28);
-  --font-ui: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --font-word: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --word-weight: 700;
-  color-scheme: dark;
-}
-
-[data-skin="classic"] {           /* Dec 2023: light gray and green */
-  --bg: #f4f4f4;
-  --panel: #ffffff;
-  --panel-2: #eeeeee;
-  --text: #333333;
-  --muted: #5f5f5f;
-  --border: #c8c8c8;
-  --accent: #4caf50;
-  --btn: #2e7d32;
-  --btn-ink: #ffffff;
-  --focus-letter: #2e7d32;
-  --guide: #4caf50;
-  --word: #333333;
-  --context-hl: rgba(76, 175, 80, 0.25);
-  --font-ui: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  --font-word: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color-scheme: light;
-}
-
-[data-skin="paper"] {             /* warm book page */
-  --bg: #f4ecd8;
-  --panel: #fbf6ea;
-  --panel-2: #ece2c8;
-  --text: #3b2f25;
-  --muted: #6b5a48;
-  --border: #c9b896;
-  --accent: #a0522d;
-  --btn: #8b4513;
-  --btn-ink: #fffaf0;
-  --focus-letter: #a0381d;
-  --guide: #a0522d;
-  --word: #2b2119;
-  --context-hl: rgba(160, 82, 45, 0.22);
-  --font-word: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif;
+  --focus-letter: #9a1c32;
+  --guide: #7b1e2e;
+  --word: #252223;
+  --context-hl: rgba(123, 30, 46, 0.1);
+  --mark: rgba(123, 30, 46, 0.16);
+  --mark-ink: #252223;
+  --font-display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+  --font-word: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --word-weight: 600;
   color-scheme: light;
 }
 
-[data-skin="night"] {             /* low light, dim amber */
-  --bg: #000000;
-  --panel: #111111;
-  --panel-2: #1b1b1b;
-  --text: #b8b8b8;
-  --muted: #8a8a8a;
-  --border: #444444;
-  --accent: #ff9f43;
-  --btn: #b86a1f;
-  --btn-ink: #000000;
-  --focus-letter: #ff9f43;
-  --guide: #ff9f43;
-  --word: #c8c8c8;
-  --context-hl: rgba(255, 159, 67, 0.2);
+[data-skin="paper"] {             /* warm book page, maroon ink accents */
+  --bg: #f3ede1;
+  --panel: #faf6ee;
+  --panel-2: #e9e1d1;
+  --text: #2b2522;
+  --muted: #655a52;
+  --border: #a39584;
+  --hair: #d8cdbb;
+  --accent: #7b1e2e;
+  --btn: #7b1e2e;
+  --btn-ink: #ffffff;
+  --focus-letter: #9a1c32;
+  --guide: #7b1e2e;
+  --word: #2b2522;
+  --context-hl: rgba(123, 30, 46, 0.1);
+  --mark: rgba(123, 30, 46, 0.16);
+  --mark-ink: #2b2522;
+  --font-word: 'Libre Caslon Text', Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif;
+  --word-weight: 600;
+  color-scheme: light;
+}
+
+[data-skin="night"] {             /* low light: charcoal and dusty rose */
+  --bg: #161415;
+  --panel: #211e1f;
+  --panel-2: #2b2729;
+  --text: #cfc9c7;
+  --muted: #9a9290;
+  --border: #5a5355;
+  --hair: #3a3537;
+  --accent: #d07484;
+  --btn: #a63a4d;
+  --btn-ink: #ffffff;
+  --focus-letter: #e0899a;
+  --guide: #d07484;
+  --word: #d6d0ce;
+  --context-hl: rgba(208, 116, 132, 0.16);
+  --mark: rgba(208, 116, 132, 0.25);
+  --mark-ink: #f0eceb;
+  --shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --word-weight: 600;
   color-scheme: dark;
-}
-
-[data-skin="instrument"] {        /* Feb 2026: dark amber instrument */
-  --bg: #12100e;
-  --panel: #1c1915;
-  --panel-2: #26221c;
-  --text: #e8dcc8;
-  --muted: #a89a84;
-  --border: #4e4538;
-  --accent: #d4943a;
-  --btn: #d4943a;
-  --btn-ink: #12100e;
-  --focus-letter: #e0623e;
-  --guide: #d4943a;
-  --word: #efe6d6;
-  --context-hl: rgba(212, 148, 58, 0.25);
-  --font-word: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif;
-  --word-weight: 500;
-  color-scheme: dark;
-}
-
-[data-skin="ocean"] {             /* Feb 2026: navy, cyan and pink */
-  --bg: #0f172a;
-  --panel: #1e293b;
-  --panel-2: #273449;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --border: #3a4a63;
-  --accent: #22d3ee;
-  --btn: #22d3ee;
-  --btn-ink: #0f172a;
-  --focus-letter: #f472b6;
-  --guide: #22d3ee;
-  --word: #f1f5f9;
-  --context-hl: rgba(34, 211, 238, 0.22);
-  color-scheme: dark;
-}
-
-[data-skin="sunny"] {             /* bright and friendly, for young readers */
-  --bg: #fff8e1;
-  --panel: #ffffff;
-  --panel-2: #fff0c2;
-  --text: #222222;
-  --muted: #555555;
-  --border: #e0c97a;
-  --accent: #1565c0;
-  --btn: #1565c0;
-  --btn-ink: #ffffff;
-  --focus-letter: #c62828;
-  --guide: #1565c0;
-  --word: #1a1a1a;
-  --context-hl: rgba(21, 101, 192, 0.18);
-  --font-word: Andika, 'Atkinson Hyperlegible', Verdana, Tahoma, sans-serif;
-  --word-weight: 700;
-  color-scheme: light;
 }
 
 [data-skin="contrast"] {          /* maximum contrast, low vision */
@@ -154,6 +139,6 @@
 
 /* Font override chosen in settings (beats the skin's own font). */
 [data-font="sans"]     { --font-word: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif; }
-[data-font="serif"]    { --font-word: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif; }
-[data-font="readable"] { --font-word: Andika, 'Atkinson Hyperlegible', Verdana, Tahoma, sans-serif; }
+[data-font="serif"]    { --font-word: 'Libre Caslon Text', Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Noto Serif', serif; }
+[data-font="readable"] { --font-word: 'Atkinson Hyperlegible Next', Andika, 'Atkinson Hyperlegible', Verdana, Tahoma, sans-serif; }
 [data-font="mono"]     { --font-word: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace; }

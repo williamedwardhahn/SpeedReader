@@ -25,9 +25,9 @@ in any language.
 | Dyslexia benefit | Unknown, make no claim |
 
 Design consequences:
-- Comprehension falls as speed rises, so the default is 250-300 WPM and anything above 500 is labelled "skimming".
+- Comprehension falls as speed rises, so the default is 250-300 WPM and anything above 500 is labelled "skimming". (v1.2.0: the label is gone and the cap is 1,000 WPM, at the owner's request.)
 - RSVP removes looking back, so a one-tap "show me the sentence" and a jump back by sentence are core features.
-- Children who are learning to read get a self-paced Read-Along mode with no timer.
+- Children who are learning to read get a self-paced Read-Along mode with no timer. (Removed for now in v1.1.0; see tag `archive/read-along-v1.0`.)
 
 ## Status (2026-12-05, v1.0.0)
 
@@ -37,6 +37,14 @@ Earlier versions archived as `archive/*` tags.
 
 v1.0.1 (2026-12-06): read-aloud explains when no speech voice is installed, and reads at a fixed gentle
 pace instead of following the one-word speed.
+
+v1.2.1 (2026-12-07): full screen on phones (first tap on Android; Add to Home Screen on iPhone, with a one-time tip), PNG home-screen icons, safe-area padding.
+
+v1.2.0 (2026-12-06): redesigned from scratch in warm grey and maroon (Oxford skin, the default), with a live one-word demo on the home page, a speed control next to Start reading, and PDF import done on the device with PDF.js. Speed limit raised to 1,000 words per minute; the skimming label and speed hint are gone. After a Jobs-style review: library rows are single buttons, three skins (Oxford, Paper, Night) plus a High contrast option, Settings is one sheet, the pause screen shows only back, play, forward and speed, and key hints appear once. Eight more World English Bible texts on the Scripture shelf (24 texts in all).
+
+v1.1.0 (2026-12-06): Broadsheet design (newsprint, Caslon, blackletter flag), later replaced by v1.2.0. Read-Along
+and read-aloud are removed for now so the app is only rapid serial visual presentation (RSVP); they
+remain in git history (v1.0.1) and can return later.
 
 Next: re-source It Works from a 1926 scan, GitHub Actions CI, WebKit (Safari) testing, Hindi and more
 languages, Phase 2.

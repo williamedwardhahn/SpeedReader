@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#1a1a2e"/>
-  <rect x="252" y="108" width="8" height="56" rx="4" fill="#e94560" opacity=".6"/>
-  <rect x="252" y="348" width="8" height="56" rx="4" fill="#e94560" opacity=".6"/>
-  <text x="256" y="300" text-anchor="middle" font-family="Segoe UI, Roboto, sans-serif" font-size="150" font-weight="700" fill="#e8e8ee">R<tspan fill="#e94560">e</tspan>ad</text>
+  <rect width="512" height="512" rx="112" fill="#e9e7e4"/>
+  <rect x="96" y="150" width="320" height="4" fill="#cfcac6"/>
+  <rect x="96" y="358" width="320" height="4" fill="#cfcac6"/>
+  <rect x="252" y="150" width="8" height="40" fill="#7b1e2e"/>
+  <rect x="252" y="322" width="8" height="40" fill="#7b1e2e"/>
+  <text x="256" y="300" text-anchor="middle" font-family="Atkinson Hyperlegible Next, Atkinson Hyperlegible, Verdana, sans-serif" font-size="140" font-weight="700" fill="#252223">R<tspan fill="#9a1c32">e</tspan>ad</text>
 </svg>
